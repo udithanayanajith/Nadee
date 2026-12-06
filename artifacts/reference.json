@@ -1,0 +1,152 @@
+{
+  "shift_hours": 8.0,
+  "styles": {
+    "Hoodie": {
+      "label": "Hoodie",
+      "count": 617,
+      "start": "2024-01-01",
+      "end": "2024-10-26",
+      "minutes": [
+        1061.1479668639054,
+        2713.69125,
+        5784.610328635683
+      ]
+    },
+    "Jacket": {
+      "label": "Jacket",
+      "count": 610,
+      "start": "2024-01-01",
+      "end": "2024-10-26",
+      "minutes": [
+        1172.2694667590029,
+        3067.3719021739125,
+        6410.7649728370225
+      ]
+    },
+    "Legging": {
+      "label": "Legging",
+      "count": 577,
+      "start": "2024-01-01",
+      "end": "2024-10-25",
+      "minutes": [
+        583.5154871794872,
+        1554.8629885057471,
+        3836.590593453985
+      ]
+    },
+    "Polo": {
+      "label": "Polo",
+      "count": 584,
+      "start": "2024-01-03",
+      "end": "2024-10-26",
+      "minutes": [
+        564.3215061728396,
+        1522.7151485219692,
+        3790.762521153845
+      ]
+    },
+    "T-Shirt": {
+      "label": "T-Shirt",
+      "count": 612,
+      "start": "2024-01-01",
+      "end": "2024-10-26",
+      "minutes": [
+        404.46942491211894,
+        1214.502175382169,
+        3221.2773
+      ]
+    }
+  },
+  "global_bounds": [
+    357.98267762557083,
+    7105.530012537534
+  ],
+  "scenario_profiles": {
+    "Current": {
+      "added_workers": 0.0,
+      "overtime_hours": 0.0,
+      "added_machines": 0.0,
+      "outsourced_fraction": 0.0
+    },
+    "Extra_Workers": {
+      "added_workers": 9.0,
+      "overtime_hours": 0.0,
+      "added_machines": 0.0,
+      "outsourced_fraction": 0.0
+    },
+    "Hybrid": {
+      "added_workers": 5.0,
+      "overtime_hours": 2.0,
+      "added_machines": 2.0,
+      "outsourced_fraction": 0.19931666666666667
+    },
+    "Machine_Adjust": {
+      "added_workers": 0.0,
+      "overtime_hours": 0.0,
+      "added_machines": 3.0,
+      "outsourced_fraction": 0.0
+    },
+    "Outsourcing": {
+      "added_workers": 0.0,
+      "overtime_hours": 0.0,
+      "added_machines": 0.0,
+      "outsourced_fraction": 0.34970833333333334
+    },
+    "Overtime": {
+      "added_workers": 0.0,
+      "overtime_hours": 2.0,
+      "added_machines": 0.0,
+      "outsourced_fraction": 0.0
+    }
+  },
+  "data_note": "Model estimates and benchmarks use generated sample records. Validate them against actual factory outcomes before using them to commit production.",
+  "line_metrics": {
+    "accuracy": 0.799,
+    "precision": 0.901,
+    "recall": 0.8557,
+    "f1": 0.8778,
+    "roc_auc": 0.8099,
+    "brier_score": 0.111,
+    "confusion_matrix": [
+      [
+        232,
+        238
+      ],
+      [
+        365,
+        2165
+      ]
+    ]
+  },
+  "n2_metrics": {
+    "accuracy": 0.9554,
+    "precision": 0.9023,
+    "recall": 0.8033,
+    "f1": 0.8499,
+    "roc_auc": 0.9607,
+    "brier_score": 0.0378,
+    "confusion_matrix": [
+      [
+        14927,
+        246
+      ],
+      [
+        556,
+        2271
+      ]
+    ]
+  },
+  "cost_metrics": {
+    "mae": 22050.35,
+    "r2": 0.9667
+  },
+  "reference_order": {
+    "order_quantity": 5000,
+    "handover_days": 14,
+    "required_smv_total": 15.14,
+    "order_value": 1843739.24,
+    "available_lines": 2,
+    "style": "Hoodie",
+    "priority": "Normal"
+  }
+}

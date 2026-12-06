@@ -1,5 +1,5 @@
-"""Shared feature engineering used during training and live order prediction."""
-from factory_config import FACTORY_SHIFTS_PER_DAY
+"""Inference features used by the deployed estimators."""
+
 SCENARIO_ENCODING = {
     name: index
     for index, name in enumerate(
@@ -11,24 +11,6 @@ PRIORITY_ENCODING = {"Low": 0, "Normal": 1, "High": 2}
 STYLE_CAPACITY_FACTOR = {"Polo": 1.00, "T-Shirt": 1.02, "Hoodie": 0.94,
                          "Legging": 0.98, "Jacket": 0.92}
 PRIORITY_CAPACITY_FACTOR = {"Low": 1.04, "Normal": 1.00, "High": 0.90}
-
-
-def build_factory_profile(orders, allocations):
-    """Estimate typical order and factory values from the available records."""
-    per_order = allocations.groupby("order_id").agg(
-        n_conflicts=("conflict_flag", "sum"),
-        avg_worker_eff=("actual_efficiency", "mean"),
-    )
-    return {
-        "smv": float(orders["required_smv_total"].median()),
-        "unit_value": float((orders["order_value"] / orders["order_quantity"]).median()),
-        "typical_workers": float(orders["n_available_workers"].median()),
-        "typical_shifts": float(FACTORY_SHIFTS_PER_DAY),
-        "shift_hours": float(orders["shift_hours"].median()),
-        "capacity_efficiency": float(orders["avg_worker_efficiency"].median()),
-        "n_conflicts": float(per_order["n_conflicts"].median()),
-        "avg_worker_eff": float(per_order["avg_worker_eff"].median()),
-    }
 
 
 def build_order_features(quantity, handover_days, smv, order_value, style, priority, profile):
@@ -82,3 +64,58 @@ def make_intervention_features(order_features, scenario, profile):
         "avg_worker_eff": profile["avg_worker_eff"],
     }
     return row
+
+
+LINE_GRADE_MIX = {"Jumper": 5, "A+": 4, "A": 4, "B": 3, "C": 1}
+LINE_OPERATORS = sum(LINE_GRADE_MIX.values())
+EFFICIENCY_TARGET = 0.70
+FEASIBILITY_MODEL_TARGET = "order_status_acceptance_v2"
+SHIFT_HOURS = 8
+LINE_MODEL_FEATURES = [
+    "order_quantity", "handover_days", "required_smv_total", "order_value",
+    "style_enc", "priority_enc", "assigned_lines", "shifts_per_day",
+    "line_capacity_coverage", "unit_value",
+]
+
+
+def make_line_features(quantity, days, smv, order_value, style, priority, lines, shifts,
+                       shift_hours: float = SHIFT_HOURS):
+    workload = max(float(quantity) * float(smv), 1.0)
+    daily_line_capacity = (
+        max(int(lines), 1) * LINE_OPERATORS * float(shift_hours) * 60
+        * EFFICIENCY_TARGET * max(int(shifts), 1)
+    )
+    coverage = (
+        daily_line_capacity * max(int(days), 1) / workload
+        * STYLE_CAPACITY_FACTOR[style] * PRIORITY_CAPACITY_FACTOR[priority]
+    )
+    return {
+        "order_quantity": float(quantity),
+        "handover_days": float(days),
+        "required_smv_total": float(smv),
+        "order_value": float(order_value),
+        "style_enc": float(STYLE_ENCODING[style]),
+        "priority_enc": float(PRIORITY_ENCODING[priority]),
+        "assigned_lines": float(lines),
+        "shifts_per_day": float(shifts),
+        "line_capacity_coverage": float(coverage),
+        "unit_value": float(order_value) / max(float(quantity), 1.0),
+    }
+
+
+CAPACITY_MODEL_FEATURES = [
+    "order_quantity", "handover_days", "required_smv_total", "style_enc",
+    "shift_hours",
+]
+
+
+def make_capacity_features(quantity, handover_days, smv, order_value,
+                           style, priority, lines, shifts, shift_hours):
+    quantity = float(quantity)
+    return {
+        "order_quantity": quantity,
+        "handover_days": float(handover_days),
+        "required_smv_total": float(smv),
+        "style_enc": float(STYLE_ENCODING[style]),
+        "shift_hours": float(shift_hours),
+    }

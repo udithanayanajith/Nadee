@@ -1,0 +1,54 @@
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from features import make_line_features
+
+
+class Order(BaseModel):
+    order_quantity: int = Field(gt=0, le=10**12)
+    # Each response materializes the day-by-day schedules for three scenarios.
+    handover_days: int = Field(ge=1, le=3660)
+    required_smv_total: float = Field(ge=0.000001, le=10**6, allow_inf_nan=False)
+    order_value: float = Field(gt=0, le=10**18, allow_inf_nan=False)
+    available_lines: int = Field(ge=1, le=30)
+    style: Literal["Polo", "T-Shirt", "Hoodie", "Legging", "Jacket"]
+    priority: Literal["Low", "Normal", "High"]
+
+    def line_features(self, shifts, hours):
+        return make_line_features(
+            self.order_quantity, self.handover_days, self.required_smv_total,
+            self.order_value, self.style, self.priority, self.available_lines, shifts, hours,
+        )
+
+
+class GradeSlots(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    jumper: int = Field(ge=0, le=10_000, alias="Jumper")
+    a_plus: int = Field(ge=0, le=10_000, alias="A+")
+    a: int = Field(ge=0, le=10_000, alias="A")
+    b: int = Field(ge=0, le=10_000, alias="B")
+    c: int = Field(ge=0, le=10_000, alias="C")
+
+
+class WhatIfConstraints(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_lines: int = Field(ge=0, le=30)
+    max_shifts: int = Field(ge=0, le=2)
+    extra_handover_days: int = Field(default=0, ge=0, le=30)
+    grade_slots: GradeSlots | None = None
+    cost_per_extra_line_shift: float | None = Field(default=None, ge=0, le=10**12, allow_inf_nan=False)
+    cost_per_extended_day: float | None = Field(default=None, ge=0, le=10**12, allow_inf_nan=False)
+
+
+class WhatIfRequest(BaseModel):
+    order: Order
+    constraints: WhatIfConstraints
+
+    @model_validator(mode="after")
+    def check_horizon(self):
+        if self.order.handover_days + self.constraints.extra_handover_days > 3660:
+            raise ValueError("The order and permitted extension must total at most 3660 handover days.")
+        return self
