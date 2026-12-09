@@ -10,6 +10,7 @@ from interventions import analyze_intervention_options
 from schemas import Order
 from what_if import compare_capacity_options
 from xai.capacity import explain_rate
+from xai.display import build_display_explanations
 from xai.planning import explain_plan
 from xai.probability import explain_probability
 
@@ -85,7 +86,7 @@ class PredictionService:
             self.baseline, lambda replay_order: self.plan(replay_order, schedule=False),
         )
         xai = {"predicted_probability": px, **planning}
-        return {
+        result = {
             "order_quantity": order.order_quantity, "handover_days": order.handover_days,
             "estimated_smv": order.required_smv_total, "estimated_order_value": order.order_value,
             "estimated_workload": order.order_quantity * order.required_smv_total,
@@ -95,3 +96,7 @@ class PredictionService:
             "data_provenance": self.reference["data_note"], "xai": xai,
             "explanation": [s for section in xai.values() for s in section["sentences"]],
         }
+        display = build_display_explanations(result)
+        if display:
+            result["display_explanations"] = display
+        return result

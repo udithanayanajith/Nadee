@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
-from schemas import Order
+from schemas import AssessmentResponse, DisplayExplanations, Order
 
 Grade = Literal["Jumper", "A+", "A", "B", "C"]
 Shift = Literal["Day", "Night"]
@@ -69,3 +69,12 @@ class StageOneReport(BaseModel):
 
     assessment: StageOneInput
     roster_revision: int = Field(ge=0)
+
+
+class StageOneAssessmentResponse(BaseModel):
+    """Keep saved and preview reports compatible with their existing fields."""
+
+    model_config = ConfigDict(extra="allow")
+
+    prediction: AssessmentResponse
+    display_explanations: DisplayExplanations | None = None

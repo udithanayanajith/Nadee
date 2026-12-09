@@ -44,7 +44,7 @@ def evaluate_stage_one(assessment, prediction, snapshot):
     ]}
     forecast = {key: value for key, value in prediction.items() if key != "workforce"}
     forecast["production_plan"] = compact_plan
-    return {
+    report = {
         "input": assessment.model_dump(mode="json"),
         "roster_revision": snapshot["revision"],
         "production_handover_date": (
@@ -54,3 +54,6 @@ def evaluate_stage_one(assessment, prediction, snapshot):
         "prediction": forecast,
         "workforce": workforce,
     }
+    if prediction.get("display_explanations") is not None:
+        report["display_explanations"] = prediction["display_explanations"]
+    return report

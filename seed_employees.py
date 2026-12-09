@@ -41,7 +41,7 @@ def sample_employees(count, active_count, now):
             grade=grade,
             last_shift=last_shift,
             preferred_shift=preferred_shift,
-            active=True,
+            active=number <= active_count,
         )
         yield {
             "_id": str(uuid5(NAMESPACE_URL, f"smart-apparel/sample-employees/v1/{number}")),
@@ -86,10 +86,10 @@ def preview(employees):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--count", type=int, default=50, help="Number of sample records to seed (default: 50).")
+    parser.add_argument("--count", type=int, default=1_000, help="Number of sample records to seed (default: 1000).")
     parser.add_argument(
-        "--active-count", type=int, default=0,
-        help="Number of newly inserted sample employees available for scheduling (default: 0).",
+        "--active-count", type=int, default=1_000,
+        help="Number of newly inserted sample employees available for scheduling (default: 1000).",
     )
     parser.add_argument("--dry-run", action="store_true", help="Validate and preview the dataset without opening MongoDB.")
     args = parser.parse_args(argv)

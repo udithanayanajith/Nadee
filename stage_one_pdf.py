@@ -178,48 +178,25 @@ def render_stage_one_pdf(report):
         for shift in workforce["shift_plans"]
     ], [99, 115, 81, 81, 73, 73])
 
-    if report.get("onboarded"):
-        heading("Named shift allocations")
-        rows = []
-        for shift in workforce["shift_plans"]:
-            for employee in shift["assignments"]:
-                prior = (f"{employee['previous_shift']}\n{employee['rest_hours']:g}h rest"
-                         if employee["rest_hours"] is not None else "No recorded shift")
-                rows.append((
-                    f"{shift['date']}\n{shift['shift']}", employee["line"], employee["full_name"],
-                    employee["employee_grade"] if employee["match"] == "exact_grade"
-                    else f"Jumper to {employee['required_grade']}", prior, employee["explanation"],
-                ))
-        if rows:
-            table(["Date / shift", "Line", "Employee", "Grade", "Prior / rest", "Allocation evidence"],
-                  rows, [68, 38, 120, 72, 82, 142])
-    else:
-        heading("Named workforce preview")
-        content.append(para(
-            f"{workforce['unique_employees']:,} employees are proposed for the predicted grade slots. "
-            "The full per-shift assignment list is available on the Stage 1 screen. "
-            "Dry-run assignments are not reserved until a passing plan is confirmed and saved.", muted,
-        ))
-
-    interventions = prediction["n2_analysis"]
-    if interventions["available"]:
-        heading("Historical intervention estimates")
-        table(["Intervention", "Estimated cost", "Historical selection score"], [
-            (option["label"], f"LKR {option['estimated_cost']:,.2f}", f"{option['selection_score']:.1%}")
-            for option in interventions["options"]
-        ], [235, 138, 149])
-        content.append(para(interventions["scope_note"], muted))
+    heading("Employee allocation")
+    content.append(para(
+        f"{workforce['unique_employees']:,} employees are proposed for the predicted grade slots. "
+        "The complete employee-by-employee, shift-by-shift allocation is provided in the separate "
+        "Workforce Allocation Excel workbook. "
+        "Preview assignments are not reserved unless a passing plan is confirmed and saved.", muted,
+    ))
 
     heading("Why the model made these estimates")
+    explanations = report.get("display_explanations") or prediction.get("display_explanations") or {}
     explanation_sections = (
-        ("Acceptance", "predicted_probability", (0, 1)),
-        ("Lines", "recommended_lines", (0, 1, 2)),
-        ("Shifts", "shift_plan", (0, 1, 2)),
-        ("Grade staffing", "grade_combination", (0, 2)),
+        ("On-time likelihood", "acceptance"),
+        ("Recommended capacity", "capacity"),
+        ("Shift assignments", "shifts"),
+        ("Grade staffing", "grade_mix"),
+        ("Daily schedule", "schedule"),
     )
-    for label, key, selected_sentences in explanation_sections:
-        sentences = prediction["xai"].get(key, {}).get("sentences", [])
-        summary = " ".join(sentences[index] for index in selected_sentences if index < len(sentences))
+    for label, key in explanation_sections:
+        summary = explanations.get(key)
         if summary:
             content.append(para(f"{label}. {summary}"))
     content.append(para(workforce["method"], muted))
@@ -239,7 +216,7 @@ def render_stage_one_pdf(report):
         canvas.line(36, page_height - 35, page_width - 36, page_height - 35)
         canvas.setFont("Helvetica-Bold", 8)
         canvas.setFillColor(TEAL)
-        canvas.drawString(36, page_height - 27, "SMART APPAREL  /  ORDER ONBOARDING")
+        canvas.drawString(36, page_height - 27, "SMART APPAREL  /  PRODUCTION PLAN SUMMARY")
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(MUTED)
         canvas.drawString(36, 26, "Stage 1  |  " + inputs["order_reference"])

@@ -13,3 +13,4 @@ pymongo>=4.10,<5
 certifi
 python-dotenv>=1,<2
 reportlab>=4.2,<5
+openpyxl>=3.1,<4

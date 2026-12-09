@@ -5,6 +5,27 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from features import make_line_features
 
 
+class DisplayExplanations(BaseModel):
+    """Optional summaries backed by the evidence available for this assessment."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    acceptance: str | None = None
+    capacity: str | None = None
+    shifts: str | None = None
+    grade_mix: str | None = None
+    schedule: str | None = None
+    intervention_costs: str | None = None
+
+
+class AssessmentResponse(BaseModel):
+    """Document the new field while retaining every existing response field."""
+
+    model_config = ConfigDict(extra="allow")
+
+    display_explanations: DisplayExplanations | None = None
+
+
 class Order(BaseModel):
     order_quantity: int = Field(gt=0, le=10**12)
     # Each response materializes the day-by-day schedules for three scenarios.

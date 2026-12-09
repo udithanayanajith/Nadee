@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from schemas import Order, WhatIfRequest
+from schemas import AssessmentResponse, Order, WhatIfRequest
 from service import PredictionService
 from workforce_routes import router as workforce_router
 from workforce_store import PyMongoError, StoreConflict, StoreNotFound, StoreUnavailable, WorkforceStore
@@ -87,8 +87,9 @@ def health():
     return {"status": "ok", "service": "Smart Apparel order planning", "prediction_endpoint": "/api/predict"}
 
 
-@app.post("/api/predict")
-@app.post("/predict", include_in_schema=False)
+@app.post("/api/predict", response_model=AssessmentResponse, response_model_exclude_unset=True)
+@app.post("/predict", include_in_schema=False,
+          response_model=AssessmentResponse, response_model_exclude_unset=True)
 def predict(order: Order, request: Request):
     return request.app.state.predictor.predict(order)
 

@@ -5,7 +5,10 @@ from fastapi import APIRouter, Query, Request, Response
 
 from stage_one import evaluate_stage_one, roster_window
 from workforce import factory_policy
-from workforce_schemas import EmployeeDetails, EmployeeEdit, OrderReference, StageOneInput, StageOneReport, StageOneSave
+from workforce_schemas import (
+    EmployeeDetails, EmployeeEdit, OrderReference, StageOneAssessmentResponse,
+    StageOneInput, StageOneReport, StageOneSave,
+)
 from workforce_store import StoreUnavailable
 
 router = APIRouter(prefix="/api")
@@ -33,6 +36,21 @@ def pdf_response(report):
     })
 
 
+def workbook_response(report):
+    try:
+        from stage_one_workbook import render_workforce_workbook
+    except ImportError as error:
+        raise StoreUnavailable("Install the backend requirements to enable Excel workforce reports.") from error
+    reference = report["input"]["order_reference"]
+    suffix = "" if report.get("saved_at") else "-preview"
+    return Response(render_workforce_workbook(report), media_type=(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ), headers={
+        "Content-Disposition": f'attachment; filename="Workforce-Allocation-{reference}{suffix}.xlsx"',
+        "Cache-Control": "no-store",
+    })
+
+
 @router.get("/workforce/policy", tags=["Workforce"])
 def policy():
     return factory_policy()
@@ -53,7 +71,8 @@ def edit_employee(employee_id: UUID, details: EmployeeEdit, request: Request):
     return request.app.state.workforce.update_employee(str(employee_id), details)
 
 
-@router.post("/stage-one/preview", tags=["Stage 1"])
+@router.post("/stage-one/preview", tags=["Stage 1"],
+             response_model=StageOneAssessmentResponse, response_model_exclude_unset=True)
 def preview(assessment: StageOneInput, request: Request):
     return create_report(request, assessment)
 
@@ -63,7 +82,13 @@ def preview_report(payload: StageOneReport, request: Request):
     return pdf_response(create_report(request, payload.assessment, payload.roster_revision))
 
 
-@router.post("/stage-one/assessments", tags=["Stage 1"])
+@router.post("/stage-one/preview/workforce.xlsx", tags=["Stage 1"])
+def preview_workforce_workbook(payload: StageOneReport, request: Request):
+    return workbook_response(create_report(request, payload.assessment, payload.roster_revision))
+
+
+@router.post("/stage-one/assessments", tags=["Stage 1"],
+             response_model=StageOneAssessmentResponse, response_model_exclude_unset=True)
 def save(payload: StageOneSave, request: Request):
     store = request.app.state.workforce
     assessment_id = str(payload.request_id)
@@ -80,7 +105,8 @@ def assessments(request: Request, limit: PageSize = 25, offset: Offset = 0):
     return request.app.state.workforce.list_assessments(limit, offset)
 
 
-@router.get("/stage-one/assessments/{assessment_id}", tags=["Stage 1"])
+@router.get("/stage-one/assessments/{assessment_id}", tags=["Stage 1"],
+            response_model=StageOneAssessmentResponse, response_model_exclude_unset=True)
 def saved(assessment_id: UUID, request: Request):
     return request.app.state.workforce.saved_assessment(str(assessment_id))
 
@@ -88,6 +114,11 @@ def saved(assessment_id: UUID, request: Request):
 @router.get("/stage-one/assessments/{assessment_id}/report", tags=["Stage 1"])
 def saved_report(assessment_id: UUID, request: Request):
     return pdf_response(request.app.state.workforce.saved_assessment(str(assessment_id)))
+
+
+@router.get("/stage-one/assessments/{assessment_id}/workforce.xlsx", tags=["Stage 1"])
+def saved_workforce_workbook(assessment_id: UUID, request: Request):
+    return workbook_response(request.app.state.workforce.saved_assessment(str(assessment_id)))
 
 
 @router.get("/orders", tags=["Onboarded orders"])
