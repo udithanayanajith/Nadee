@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DataTable from "./DataTable";
 import MetricCard from "./MetricCard";
-import { XaiSummary } from "./XaiPanel";
-import { downloadStageOnePdf, previewStageOne, saveStageOne } from "../services/api";
+import { downloadStageOnePdf, downloadWorkforceExcel, previewStageOne, saveStageOne } from "../services/api";
 
 const number = new Intl.NumberFormat();
 const exceptionPageSize = 12;
@@ -29,22 +28,26 @@ function createRequestId() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
-export default function StageOnePanel({ order, xai, onOpenEmployees }) {
-  const [reference, setReference] = useState("");
-  const [startDate, setStartDate] = useState(factoryDate);
+export default function StageOnePanel({ order, assessment, onOpenEmployees, onDecisionComplete, auto = false }) {
+  const [reference] = useState(() => "EST-" + Date.now().toString(36).toUpperCase());
+  const [startDate] = useState(factoryDate);
   const [report, setReport] = useState(null);
   const [requestId, setRequestId] = useState(null);
+  const [decision, setDecision] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (auto) runPreview();
+  }, []);
+
   function resetReport() {
     setReport(null);
-    setRequestId(null);
     setError("");
   }
 
   async function runPreview(event) {
-    event.preventDefault();
+    event?.preventDefault();
     resetReport();
     setBusy("preview");
     try {
@@ -62,11 +65,19 @@ export default function StageOnePanel({ order, xai, onOpenEmployees }) {
     }
   }
 
-  async function save() {
+  async function proceedAndSave() {
+    if (!report || !requestId) return;
     setBusy("save");
     setError("");
     try {
-      setReport(await saveStageOne({ assessment: report.input, roster_revision: report.roster_revision, request_id: requestId }));
+      const saved = await saveStageOne({
+        assessment: report.input,
+        roster_revision: report.roster_revision,
+        request_id: requestId,
+      });
+      setReport(saved);
+      setDecision("saved");
+      onDecisionComplete?.();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -74,7 +85,13 @@ export default function StageOnePanel({ order, xai, onOpenEmployees }) {
     }
   }
 
+  function keepForManualPlanning() {
+    setDecision("manual");
+    onDecisionComplete?.();
+  }
+
   async function download() {
+    if (!report) return;
     setBusy("pdf");
     setError("");
     try {
@@ -86,39 +103,51 @@ export default function StageOnePanel({ order, xai, onOpenEmployees }) {
     }
   }
 
+  async function downloadExcel() {
+    if (!report) return;
+    setBusy("excel");
+    setError("");
+    try {
+      await downloadWorkforceExcel(report);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <div className="workflow-stack">
-      {!report && <XaiSummary xai={xai} title="Why this workforce plan is being prepared" />}
       <section className="card">
         <div className="section-heading">
-          <div><h2>Grade-based workforce plan</h2><p className="section-description">Assign the predicted grade slots for each shift. Only the employees needed for those slots are assigned; other available employees stay free for additional orders.</p></div>
+          <div><h2>Automatic workforce allocation</h2><p className="section-description">The system matches the production plan to the employee roster by grade, shift preference, and required rest time.</p></div>
           <button type="button" className="secondary-button" onClick={onOpenEmployees}>Manage employees</button>
         </div>
-        <form onSubmit={runPreview} onChange={resetReport}>
-          <fieldset className="workflow-fields" disabled={Boolean(busy)}>
-            <div className="form-grid">
-              <div className="field"><label htmlFor="stage-one-reference">Order reference</label>
-                <input id="stage-one-reference" value={reference} onChange={(event) => setReference(event.target.value.toUpperCase())}
-                  pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,47}" maxLength={48} required placeholder="ORD-1001" />
-              </div>
-              <div className="field"><label htmlFor="stage-one-start-date">Production start date</label>
-                <input id="stage-one-start-date" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
-              </div>
-            </div>
-            <button type="submit" className="primary-button">{busy === "preview" ? "Checking the roster…" : "Run dry run"}</button>
-          </fieldset>
-        </form>
+        {busy === "preview" && <p className="note" role="status">Checking available employees and preparing the shift-by-shift allocation…</p>}
+        {error && !report && <button type="button" className="secondary-button" onClick={() => runPreview()} disabled={Boolean(busy)}>Try roster check again</button>}
         {error && <p className="alert error" role="alert">{error}</p>}
       </section>
       {report && (
         <>
-          <WorkforceReport key={requestId} report={report} />
-          <section className="card workflow-actions">
-            {!report.id && <button type="button" className="primary-button" onClick={save} disabled={Boolean(busy) || !requestId}>
-              {busy === "save" ? "Saving and reserving…" : report.stage_one.eligible_for_onboarding ? "Confirm, reserve and save order" : "Save failed assessment"}
-            </button>}
-            <button type="button" className="secondary-button" onClick={download} disabled={Boolean(busy)}>
-              {busy === "pdf" ? "Preparing PDF…" : "Download PDF"}
+          <WorkforceReport key={reference} report={report} assessment={assessment} />
+          <section className="card plan-decision-card">
+            {!decision ? <>
+              <p className="section-kicker">Step 4 · Decision</p>
+              <h2>Would you like to proceed with this plan?</h2>
+              <p className="section-description">Choose Yes to save this assessment. If all checks pass, the order and employee reservations will be recorded. Choose No to keep the plan for manual processing; nothing will be saved.</p>
+              <div className="plan-decision-actions">
+                <button type="button" className="primary-button" onClick={proceedAndSave} disabled={Boolean(busy)}>{busy === "save" ? "Saving plan…" : "Yes, proceed and save"}</button>
+                <button type="button" className="secondary-button" onClick={keepForManualPlanning} disabled={Boolean(busy)}>No, keep unsaved for manual planning</button>
+              </div>
+            </> : <div className={"plan-decision-status " + (decision === "saved" ? "fit" : "manual")} role="status">
+              <strong>{decision === "saved" ? (report.onboarded ? "Plan saved and order onboarded." : "Assessment saved. The order did not pass all checks, so it was not onboarded.") : "Plan kept for manual processing. Nothing was saved to the database."}</strong>
+              <span>Download the summary PDF for your records.</span>
+            </div>}
+            <button type="button" className="secondary-button download-report-button" onClick={download} disabled={Boolean(busy)}>
+              {busy === "pdf" ? "Preparing summary PDF…" : "Download summary PDF"}
+            </button>
+            <button type="button" className="secondary-button download-report-button" onClick={downloadExcel} disabled={Boolean(busy)}>
+              {busy === "excel" ? "Preparing Excel allocation…" : "Download employee allocation (Excel)"}
             </button>
           </section>
         </>
@@ -127,7 +156,7 @@ export default function StageOnePanel({ order, xai, onOpenEmployees }) {
   );
 }
 
-export function WorkforceReport({ report }) {
+export function WorkforceReport({ report, assessment }) {
   const [shiftIndex, setShiftIndex] = useState(0);
   const [exceptionPage, setExceptionPage] = useState(0);
   const { stage_one: stage, workforce } = report;
@@ -135,7 +164,7 @@ export function WorkforceReport({ report }) {
     ? "Order cancelled. Employee reservations have been released."
     : report.id
       ? report.onboarded ? "Order onboarded. Stage 2 is ready." : "Failed assessment saved."
-      : "Dry run. Employee bookings are reserved when a passing assessment is confirmed and saved.";
+      : "Proposed allocation preview. No employees have been booked.";
   const shifts = workforce.shift_plans;
   const shift = shifts[shiftIndex];
   const staffingGap = workforce.missing_slots > 0;
@@ -144,6 +173,16 @@ export function WorkforceReport({ report }) {
     ...gap, id: item.date + item.shift + gap.grade, date: item.date, shift: item.shift,
   })));
   const policy = workforce.policy;
+  const acceptance = report.prediction.n1_analysis;
+  const overviewAcceptance = assessment?.n1_analysis;
+  const acceptanceShownInOverview = overviewAcceptance?.available && acceptance?.available &&
+    acceptance.capacity_assumption?.lines != null && acceptance.capacity_assumption?.shifts_per_day != null &&
+    acceptance.percent === overviewAcceptance.percent &&
+    acceptance.decision === overviewAcceptance.decision &&
+    acceptance.target === overviewAcceptance.target &&
+    acceptance.threshold === overviewAcceptance.threshold &&
+    acceptance.capacity_assumption?.lines === overviewAcceptance.capacity_assumption?.lines &&
+    acceptance.capacity_assumption?.shifts_per_day === overviewAcceptance.capacity_assumption?.shifts_per_day;
   return (
     <>
       <section className="card">
@@ -154,7 +193,9 @@ export function WorkforceReport({ report }) {
         <DataTable rows={stage.checks} columns={[
           { key: "label", label: "Check" },
           { key: "passed", label: "Result", render: (item) => <span className={item.passed ? "workflow-pass" : "workflow-missing"}>{item.passed ? "Pass" : "Fail"}</span> },
-          { key: "evidence", label: "Evidence" },
+          { key: "evidence", label: "Evidence", render: (item) => item.id === "acceptance" && acceptanceShownInOverview
+            ? acceptance.decision + ". Probability and capacity assumptions are shown in Overview."
+            : item.evidence },
         ]} />
         <div className="metric-grid overview-metrics workforce-metrics">
           <MetricCard label="Filled staffing slots" value={number.format(workforce.filled_slots) + " / " + number.format(workforce.required_slots)} />
@@ -170,7 +211,6 @@ export function WorkforceReport({ report }) {
         <strong>Staffing is the blocking check.</strong> {number.format(workforce.active_roster)} active employees are listed, the plan requires {number.format(requiredPerDay)} grade slots per day, and {number.format(workforce.missing_slots)} slots remain unfilled across this schedule.
       </p>}
       <p className="note">Only employees listed in the predicted grade slots are proposed for this order. Other roster members are not included in these bookings.</p>
-      <XaiSummary xai={report.prediction.xai} title="Why this workforce plan was generated" />
       {exceptions.length > 0 && (
         <section className="card workforce-exceptions">
           <div className="section-heading"><h2>Unfilled staffing requirements</h2></div>

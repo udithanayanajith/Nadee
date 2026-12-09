@@ -4,10 +4,6 @@ export function predictOrder(payload) {
   return json("/api/predict", "POST", payload);
 }
 
-export function compareCapacity(order, constraints) {
-  return json("/api/what-if", "POST", { order, constraints });
-}
-
 export const listEmployees = () => json("/api/employees");
 export const addEmployee = (data) => json("/api/employees", "POST", data);
 export const editEmployee = (id, data) => json("/api/employees/" + encodeURIComponent(id), "PUT", data);
@@ -33,6 +29,27 @@ export async function downloadStageOnePdf(report) {
   const link = document.createElement("a");
   link.href = url;
   link.download = "Stage-1-" + report.input.order_reference + (report.id ? "" : "-dry-run") + ".pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function downloadWorkforceExcel(report) {
+  const path = report.id
+    ? "/api/stage-one/assessments/" + encodeURIComponent(report.id) + "/workforce.xlsx"
+    : "/api/stage-one/preview/workforce.xlsx";
+  const response = await request(path, report.id ? "GET" : "POST", report.id ? undefined : {
+    assessment: report.input,
+    roster_revision: report.roster_revision,
+  }, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  if (!response.headers.get("Content-Type")?.includes("spreadsheetml.sheet")) {
+    throw new Error("The planning service did not return an Excel workbook.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Workforce-Allocation-" + report.input.order_reference + (report.id ? "" : "-preview") + ".xlsx";
   document.body.append(link);
   link.click();
   link.remove();

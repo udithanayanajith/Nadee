@@ -15,11 +15,8 @@
 .result-nav button small{color:#80929d;font-size:10px}
 .result-nav button.active small{color:#4b8986}
 .results-view>.card,.results-view>.report-disclosure{margin-bottom:16px}
-.results-view .xai-grid{grid-template-columns:1fr}
 .overview-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .overview-metrics .metric{padding:13px}
-.recommendation-copy{margin:4px 0 17px;color:#607583;font-size:13px}
-.recommendation-copy strong{color:var(--navy)}
 .report-disclosure.card{padding:0;overflow:hidden}
 .report-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:76px;padding:17px 25px;cursor:pointer;list-style:none}
 .report-disclosure>summary::-webkit-details-marker{display:none}
@@ -61,19 +58,10 @@
 .assessment-evidence .note:first-child{margin-top:0}
 .assessment-evidence .note+.note{margin-top:8px}
 .comparison-link{margin-top:16px}
-.what-if-panel,.what-if-form,.what-if-fields,.what-if-evidence{display:grid;gap:16px}
-.what-if-form{margin-top:18px}
-.what-if-fields{min-inline-size:0;margin:0;padding:0;border:0}
-.what-if-toggle{display:flex;align-items:center;gap:8px;color:var(--navy);font-size:13px;font-weight:700}
-.what-if-toggle input{accent-color:var(--teal)}
-.what-if-grades,.what-if-grade-totals{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
-.what-if-evidence{margin-top:16px}
-.what-if-evidence summary .badge{flex:none}
-.what-if-evidence .disclosure-content>p:first-child{margin:0 0 14px;font-size:13px;line-height:1.6}
 .schedule-pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;font-size:12px}
 .schedule-pagination button:disabled{cursor:default;opacity:.5}
 @media(min-width:701px){
-  .result-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .result-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 .workspace-nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(24px,calc((100% - 1152px)/2));border-bottom:1px solid var(--line);background:#fff}
@@ -114,5 +102,34 @@
 }
 @media(max-width:700px){
   .result-nav{position:static}
-  .what-if-evidence summary .badge{white-space:normal;text-align:center}
+}
+.explanation-item{margin-top:22px}
+.explanation-item h3{margin:0;color:var(--navy);font-family:Manrope,sans-serif;font-size:14px}
+.explanation-item .result-explanation{margin-top:8px}
+.plan-stepper{margin:0 0 18px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 5px 15px rgba(17,45,70,.04)}
+.plan-stepper-heading{display:flex;align-items:center;gap:12px;color:var(--navy)}
+.plan-stepper-heading span{color:var(--teal-dark);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.plan-stepper-heading strong{font-family:Manrope,sans-serif;font-size:15px}
+.plan-stepper-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.plan-stepper-track i{height:4px;border-radius:5px;background:#e5ecef}
+.plan-stepper-track i.done{background:var(--teal)}
+.plan-stepper>p{margin:7px 0 0;color:var(--muted);font-size:11px}
+.plan-step-actions{display:flex;justify-content:flex-end;gap:10px;margin:0 0 22px}
+.plan-step-actions .primary-button,.plan-step-actions .secondary-button,.plan-decision-actions .primary-button,.plan-decision-actions .secondary-button,.download-report-button{width:auto;min-height:44px;margin:0;justify-content:center}
+.plan-step-actions .primary-button{min-width:185px}
+.plan-decision-card h2{margin:0;color:var(--navy);font-family:Manrope,sans-serif;font-size:21px}
+.plan-decision-card .section-description{margin-bottom:18px}
+.plan-decision-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.plan-decision-actions .primary-button{min-width:190px}
+.plan-decision-status{display:grid;gap:4px;padding:13px 15px;border-radius:9px;font-size:13px}
+.plan-decision-status.fit{border:1px solid #c5e4df;background:#f0faf8;color:#17645b}
+.plan-decision-status.manual{border:1px solid #d6e7ec;background:#f4f8fa;color:#405767}
+.download-report-button{margin-top:16px!important}
+.plan-complete-banner{display:grid;gap:3px;border-left:4px solid var(--teal)}
+.plan-complete-banner strong{color:var(--navy);font-family:Manrope,sans-serif;font-size:16px}
+.plan-complete-banner span{color:var(--muted);font-size:12px}
+@media(max-width:700px){
+  .plan-step-actions{justify-content:stretch;flex-direction:column-reverse}
+  .plan-step-actions .primary-button,.plan-step-actions .secondary-button,.plan-decision-actions .primary-button,.plan-decision-actions .secondary-button,.download-report-button{width:100%}
+  .plan-decision-actions{flex-direction:column}
 }

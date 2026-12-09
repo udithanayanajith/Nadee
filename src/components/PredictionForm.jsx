@@ -65,8 +65,8 @@ export default function PredictionForm({ onSubmit, loading }) {
           <SelectField label="Style" name="style" value={values.style} onChange={update} options={["Polo", "T-Shirt", "Hoodie", "Legging", "Jacket"]} />
         </div>
       </div>
-      <div className="info"><span aria-hidden="true">i</span><div><strong>What the system calculates</strong>Model-estimated acceptance, production capacity, intervention costs and grade staffing requirements.</div></div>
-      <button className="primary-button" type="submit" disabled={loading}><span>{loading ? "Calculating assessment…" : "Calculate order feasibility"}</span><b aria-hidden="true">→</b></button>
+      <div className="info"><span aria-hidden="true">i</span><div><strong>What you’ll receive</strong>One-click delivery prediction, plain-language explanations, a production schedule, and automatic workforce allocation.</div></div>
+      <button className="primary-button" type="submit" disabled={loading}><span>{loading ? "Preparing your plan…" : "Predict and create production plan"}</span><b aria-hidden="true">→</b></button>
     </form>
   );
 }
