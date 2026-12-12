@@ -36,6 +36,8 @@ def _allocation(order, rates, days, lines_per_shift, line_shifts):
         "daily_target": daily_target,
         "expected_daily_output": median,
         "lower_daily_output": lower,
+        "expected_rate": rates["rate_median"],
+        "lower_rate": rates["rate_low"],
         "grade_totals": {grade: slots * line_shifts for grade, slots in LINE_GRADE_MIX.items()},
         "status": status,
         "capacity_source": rates["capacity_source"],
@@ -46,22 +48,28 @@ def _allocation(order, rates, days, lines_per_shift, line_shifts):
 
 def _price(option, current, constraints):
     extra_line_shifts = max(0, option["total_line_shifts"] - current["total_line_shifts"])
-    quantities_and_rates = (
-        (extra_line_shifts, constraints.cost_per_extra_line_shift),
-        (option["extra_days"], constraints.cost_per_extended_day),
-    )
-    missing_rate = any(quantity > 0 and rate is None for quantity, rate in quantities_and_rates)
+    quantities_and_rates = [
+        ("Extra line-shifts", extra_line_shifts, constraints.cost_per_extra_line_shift),
+        ("Extended days", option["extra_days"], constraints.cost_per_extended_day),
+    ]
+    components = [
+        {"label": label, "quantity": quantity, "unit_rate": rate,
+         "amount": round(quantity * rate, 2) if rate is not None else None}
+        for label, quantity, rate in quantities_and_rates if quantity > 0
+    ]
     option["additional_line_shifts"] = extra_line_shifts
-    option["incremental_cost"] = None if missing_rate else round(sum(
-        quantity * rate for quantity, rate in quantities_and_rates if rate is not None
-    ), 2)
+    option["cost_components"] = components
+    option["incremental_cost"] = (
+        None if any(component["amount"] is None for component in components)
+        else round(sum(component["amount"] for component in components), 2)
+    )
     return option
 
 
 def _describe(option, current):
     sentences = [
-        f"This plan staffs {option['line_shifts']:,} line-shifts per day across "
-        f"{option['shifts']} shifts for {option['handover_days']:,} days."
+        f"Daily output uses {option['line_shifts']:,} line-shifts multiplied by "
+        f"{option['expected_rate']:,.2f} expected or {option['lower_rate']:,.2f} lower pieces per line-shift."
     ]
     if option["status"] == "shortfall":
         sentences.append(

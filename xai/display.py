@@ -233,6 +233,7 @@ def _intervention_costs(result):
     valid = [row for row in options if isinstance(row, Mapping)
              and isinstance(row.get("scenario_type"), str) and row["scenario_type"]
              and isinstance(row.get("label"), str) and row["label"]
+             and row.get("cost_available", True)
              and _number(row.get("estimated_cost"))]
     baseline = next((row for row in valid if row["scenario_type"] == "Current"), None)
     added = [row for row in valid if row["scenario_type"] != "Current"]
@@ -242,7 +243,9 @@ def _intervention_costs(result):
     difference = cheapest["estimated_cost"] - baseline["estimated_cost"]
     relation = (f"LKR {_fmt(abs(difference))} {'more' if difference > 0 else 'less'} than baseline"
                 if difference else "the same estimated cost as baseline")
-    return (f"The returned current-resources baseline has an estimated incremental intervention cost of "
+    subject = ("In this generated-data demonstration, the current-resources baseline"
+               if analysis.get("data_source") == "generated_sample_records" else "The current-resources baseline")
+    return (f"{subject} has an estimated incremental intervention cost of "
             f"LKR {_fmt(baseline['estimated_cost'])}. "
             f"{cheapest['label']} is the lowest-cost added option returned for this order at an estimated "
             f"LKR {_fmt(cheapest['estimated_cost'])}, {relation}.")

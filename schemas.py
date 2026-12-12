@@ -62,6 +62,17 @@ class WhatIfConstraints(BaseModel):
     grade_slots: GradeSlots | None = None
     cost_per_extra_line_shift: float | None = Field(default=None, ge=0, le=10**12, allow_inf_nan=False)
     cost_per_extended_day: float | None = Field(default=None, ge=0, le=10**12, allow_inf_nan=False)
+    measured_expected_rate: float | None = Field(default=None, ge=0.01, le=10**9, allow_inf_nan=False)
+    measured_lower_rate: float | None = Field(default=None, ge=0.01, le=10**9, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_measured_rates(self):
+        expected, lower = self.measured_expected_rate, self.measured_lower_rate
+        if (expected is None) != (lower is None):
+            raise ValueError("Enter both measured output rates or leave both blank.")
+        if expected is not None and lower > expected:
+            raise ValueError("The measured lower rate cannot exceed the measured expected rate.")
+        return self
 
 
 class WhatIfRequest(BaseModel):

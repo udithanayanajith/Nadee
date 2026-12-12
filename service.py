@@ -53,8 +53,24 @@ class PredictionService:
         )
 
     def what_if(self, order, constraints):
-        result = compare_capacity_options(order, constraints, self.capacity_rates)
-        return {**result, "data_provenance": self.reference["data_note"]}
+        measured = constraints.measured_expected_rate is not None
+        get_rates = self.capacity_rates
+        if measured:
+            def get_rates(_order):
+                return {
+                    "rate_median": constraints.measured_expected_rate,
+                    "rate_low": constraints.measured_lower_rate,
+                    "capacity_source": "Planner-entered factory output per line-shift",
+                    "outside_capacity_range": [],
+                }
+        result = compare_capacity_options(order, constraints, get_rates)
+        return {
+            **result,
+            "data_provenance": (
+                "Uses the factory rates you entered. Confirm that they apply to this style and every proposed line-shift."
+                if measured else self.reference["data_note"]
+            ),
+        }
 
     def predict(self, order):
         hours = self.reference["shift_hours"]
