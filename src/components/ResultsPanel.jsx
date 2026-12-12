@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DataTable from "./DataTable";
+import InterventionOutlook from "./InterventionOutlook";
 import MetricCard from "./MetricCard";
 import ResultExplanation from "./ResultExplanation";
 import StageOnePanel from "./StageOnePanel";
@@ -10,7 +11,7 @@ const pieces = (value) => number(value) + " pcs";
 const views = [
   { id: "overview", label: "Overview", hint: "Decision and order details" },
   { id: "explain", label: "Understand the result", hint: "What influenced the prediction" },
-  { id: "production", label: "Production plan", hint: "Daily output and schedule" },
+  { id: "production", label: "Production plan", hint: "Interventions, costs and daily schedule" },
   { id: "workforce", label: "Workforce allocation", hint: "Automatic roster matching" },
 ];
 
@@ -108,6 +109,7 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
           </>}
 
           {visible(2) && <>
+            <InterventionOutlook analysis={result.n2_analysis} />
             <Section eyebrow="Production planning" title="Recommended line-shift capacity plan">
               <div className="metric-grid capacity-metrics">
                 <MetricCard label="Lines available" value={plan.available_lines} />
@@ -136,7 +138,7 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
               ]} />
               <h3 className="table-heading">Day-by-day production schedule</h3>
               <ResultExplanation text={explanations.schedule} />
-              <ScheduleTable rows={recommended.daily_schedule} />
+              <ScheduleTable rows={recommended.daily_schedule} quantity={result.order_quantity} />
             </Section>
           </>}
 
@@ -152,17 +154,30 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
 }
 
 const SCHEDULE_PAGE_SIZE = 40;
-function ScheduleTable({ rows }) {
+function ScheduleTable({ rows, quantity }) {
   const [page, setPage] = useState(0);
+  const completionIndex = rows.findIndex((row) => row.cumulative_expected >= quantity);
+  const completion = rows[completionIndex];
+  const shiftCount = completion ? completionIndex + 1 : rows.length;
   const start = page * SCHEDULE_PAGE_SIZE;
-  const end = Math.min(start + SCHEDULE_PAGE_SIZE, rows.length);
+  const end = Math.min(start + SCHEDULE_PAGE_SIZE, shiftCount);
+  const forecastRemaining = (row) => Math.max(0, quantity - row.cumulative_expected);
   return <>
+    {completion && <Note>
+      <strong>Forecast completion on Day {completion.day}, {completion.shift}.</strong>{" "}
+      All {pieces(quantity)} are forecast by this shift. Later shifts are omitted because the forecast has no pieces remaining.
+    </Note>}
+    {shiftCount > 0 && <p className="section-description">The deadline target spreads the order across the available days. The forecast shows production estimated for each shift and the pieces still outstanding.</p>}
     <DataTable rows={rows.slice(start, end)} columns={[
       { key: "day", label: "Day" }, { key: "shift", label: "Shift" }, { key: "lines", label: "Lines", render: (row) => row.lines.join(", ") },
-      { key: "required_operators", label: "Operators" }, { key: "target_pieces", label: "Shift target", render: (row) => pieces(row.target_pieces) },
-      { key: "expected_pieces", label: "Expected output", render: (row) => pieces(row.expected_pieces) }, { key: "cumulative_target", label: "Cumulative target", render: (row) => pieces(row.cumulative_target) },
+      { key: "required_operators", label: "Operators" },
+      { key: "target_pieces", label: "Deadline target / shift", render: (row) => pieces(row.target_pieces) },
+      { key: "expected_pieces", label: "Forecast / shift", render: (row) => pieces(row.expected_pieces) },
+      { key: "cumulative_expected", label: "Forecast total", render: (row) => pieces(row.cumulative_expected) },
+      { key: "remaining", label: "Pieces still needed", render: (row) => row === completion
+        ? <strong className="badge fit">0 pcs · Forecast complete</strong> : pieces(forecastRemaining(row)) },
     ]} />
-    {rows.length > SCHEDULE_PAGE_SIZE && <div className="schedule-pagination" aria-label="Schedule pages"><button type="button" className="secondary-button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span aria-live="polite">{start + 1}–{end} of {number(rows.length)} shifts</span><button type="button" className="secondary-button" disabled={end === rows.length} onClick={() => setPage(page + 1)}>Next</button></div>}
+    {shiftCount > SCHEDULE_PAGE_SIZE && <div className="schedule-pagination" aria-label="Schedule pages"><button type="button" className="secondary-button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span aria-live="polite">{start + 1}-{end} of {number(shiftCount)} shifts</span><button type="button" className="secondary-button" disabled={end === shiftCount} onClick={() => setPage(page + 1)}>Next</button></div>}
   </>;
 }
 

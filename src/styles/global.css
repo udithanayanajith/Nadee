@@ -133,3 +133,28 @@
   .plan-step-actions .primary-button,.plan-step-actions .secondary-button,.plan-decision-actions .primary-button,.plan-decision-actions .secondary-button,.download-report-button{width:100%}
   .plan-decision-actions{flex-direction:column}
 }
+
+.intervention-outlook th {
+  background: var(--navy);
+  color: #fff;
+}
+
+.intervention-outlook tbody tr:nth-child(even) {
+  background: #f7fafb;
+}
+
+.intervention-outlook tbody tr:first-child {
+  background: #e5f2f1;
+}
+
+.intervention-outlook td details {
+  min-width: 10rem;
+  max-width: 18rem;
+  white-space: normal;
+}
+
+.intervention-outlook summary {
+  color: var(--teal-dark);
+  cursor: pointer;
+  font-weight: 700;
+}
