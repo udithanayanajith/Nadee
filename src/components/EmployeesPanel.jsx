@@ -130,7 +130,7 @@ export default function EmployeesPanel() {
           <div><h2>Current roster</h2><p className="section-description">Changes apply to the next workforce dry run.</p></div>
           <button className="secondary-button" type="button" disabled={busy || loading} onClick={() => { setDraft(null); reload(); }}>Refresh</button>
         </div>
-        {notice && <p className="note" role="status">{notice}</p>}
+        {/* {notice && <p className="note" role="status">{notice}</p>} */}
         {error && <p className="alert error" role="alert">{error}</p>}
         {loading ? <p role="status">Loading employees…</p> : employees.length > 0 ? (
           <>

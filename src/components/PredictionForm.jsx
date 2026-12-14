@@ -7,7 +7,6 @@ const initialValues = {
   required_smv_total: "12.30",
   order_value: "2500000",
   style: "Polo",
-  priority: "Normal",
 };
 
 export default function PredictionForm({ onSubmit, loading }) {
@@ -54,7 +53,6 @@ export default function PredictionForm({ onSubmit, loading }) {
           <Field label="Order quantity" name="order_quantity" value={values.order_quantity} onChange={update} min="1" hint="Number of garments in this order" />
           <Field label="Handover days" name="handover_days" value={values.handover_days} onChange={update} min="1" hint="Days available to complete the order" />
           <Field label="Order value (LKR)" name="order_value" value={values.order_value} onChange={update} min="0.01" step="0.01" hint="Total value of the order" />
-          <SelectField label="Priority" name="priority" value={values.priority} onChange={update} options={["Low", "Normal", "High"]} />
         </div>
       </div>
       <div className="input-group">

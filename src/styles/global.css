@@ -6,7 +6,7 @@
 @media(max-width:400px){.brand small{font-size:9px}.hero-mark{display:none}.hero h1{font-size:30px}.results-header h1{font-size:29px}}
 
 /* Results are split into focused views so the decision stays easy to scan. */
-.results{width:min(1020px,100%);padding-top:34px}
+.results{width:100%;padding:34px var(--workspace-gutter) 28px}
 .result-nav{position:sticky;top:10px;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 17px;padding:0;border:0;background:transparent;overflow:visible}
 .result-nav button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:66px;padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.96);color:#526a79;text-align:left;box-shadow:0 5px 15px rgba(17,45,70,.04);transition:border-color .18s,background .18s,box-shadow .18s,color .18s}
 .result-nav button:hover{border-color:#a9d7d3;background:#fff}
@@ -64,7 +64,7 @@
   .result-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
-.workspace-nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(24px,calc((100% - 1152px)/2));border-bottom:1px solid var(--line);background:#fff}
+.workspace-nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px var(--workspace-gutter);border-bottom:1px solid var(--line);background:#fff}
 .workspace-nav button{padding:8px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--navy);font-size:13px;font-weight:700}
 .workspace-nav button:hover,.workspace-nav button[aria-pressed="true"],.records-nav button[aria-pressed="true"]{border-color:#8bc7c2;background:#eff9f8}
 .workflow-stack,.workflow-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;width:100%}
@@ -147,14 +147,109 @@
   background: #e5f2f1;
 }
 
-.intervention-outlook td details {
-  min-width: 10rem;
-  max-width: 18rem;
+:root {
+  --workspace-gutter: clamp(14px, 2vw, 32px);
+}
+
+.app-header { padding-inline: var(--workspace-gutter); }
+
+.calculation {
+  margin-top: .45rem;
   white-space: normal;
 }
 
-.intervention-outlook summary {
+.calculation-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
   color: var(--teal-dark);
-  cursor: pointer;
+  text-align: left;
   font-weight: 700;
+  font-size: .75rem;
+}
+
+.calculation-trigger:hover {
+  border-color: #b6dfdc;
+  background: #edf7f6;
+}
+
+.calculation-trigger > span {
+  color: inherit;
+  white-space: normal;
+}
+
+.calculation-trigger .calculation-icon {
+  display: inline-grid;
+  flex: 0 0 1.3rem;
+  height: 1.3rem;
+  place-items: center;
+  border: 1px solid #b6dfdc;
+  border-radius: 4px;
+  background: #edf7f6;
+}
+
+.calculation-dialog {
+  width: min(75rem, calc(100% - 2 * var(--workspace-gutter)));
+  max-height: min(80vh, 48rem);
+  max-height: min(80dvh, 48rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--navy);
+  white-space: normal;
+  box-shadow: 0 18px 56px #112d4640;
+}
+
+.calculation-dialog::backdrop {
+  background: #112d4680;
+}
+
+body:has(.calculation-dialog[open]) { overflow: hidden; }
+
+.calculation-dialog-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px var(--workspace-gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.calculation-dialog-header h2 {
+  margin: 0;
+  font: 700 1.1rem Manrope, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.calculation-body {
+  padding: 14px var(--workspace-gutter) 22px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.calculation-body p {
+  margin: .45rem 0;
+}
+.calculation-body li {
+  margin-bottom: .6rem;
+}
+
+.calculation-body ul { padding-inline-start: 1.2rem; }
+
+@media (min-width: 820px) {
+  .planning-form .form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

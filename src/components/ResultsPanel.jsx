@@ -1,7 +1,9 @@
 import { useState } from "react";
+import Calculation from "./Calculation";
 import DataTable from "./DataTable";
 import InterventionOutlook from "./InterventionOutlook";
 import MetricCard from "./MetricCard";
+import ProductionCapacity, { LinesPerShift } from "./ProductionCapacity";
 import ResultExplanation from "./ResultExplanation";
 import StageOnePanel from "./StageOnePanel";
 
@@ -61,7 +63,11 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
                 <span className={"badge " + status}><i aria-hidden="true" />{result.decision}</span>
                 <p>{plan.capacity_source}</p>
                 <div className="summary-line"><span>Expected output by handover</span><strong>{pieces(projection.expected_pieces_by_handover)}</strong></div>
-                <div className="summary-line"><span>Expected shortfall at handover</span><strong>{pieces(projection.expected_shortfall_by_handover)}</strong></div>
+                <div className="summary-line"><span>Pieces still needed at handover</span><strong>{pieces(projection.expected_shortfall_by_handover)}</strong></div>
+                <Calculation label="How the handover numbers are calculated">
+                  <p>Expected daily output × {result.handover_days} days, rounded down and limited to the order quantity, gives {pieces(projection.expected_pieces_by_handover)}.</p>
+                  <p>{pieces(result.order_quantity)} ordered − {pieces(projection.expected_pieces_by_handover)} expected = {pieces(projection.expected_shortfall_by_handover)} still needed at handover.</p>
+                </Calculation>
               </div>
             </section>
 
@@ -71,14 +77,19 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
               {result.data_provenance && <Note>{result.data_provenance}</Note>}
             </section>}
 
-            <Section eyebrow="Recommended plan" title={recommended.name || "Production plan"}>
+            <Section title="Recommended production at a glance">
               <div className="metric-grid overview-metrics">
-                <MetricCard label="Expected output / day" value={number(recommended.daily_output) + " pcs"} />
-                <MetricCard label="Estimated completion" value={recommended.estimated_days + " days"} />
-                <MetricCard label="Recommended line-shifts / day" value={recommended.line_shifts} />
-                <MetricCard label="Required operators / day" value={recommended.required_operators} />
+                <MetricCard label="Expected pieces per day" value={pieces(recommended.daily_output)}>
+                  <Calculation label="How daily output is calculated"><p>Add the lines from each shift, then multiply by {number(plan.rate_median, 2)} expected pieces from one line in one shift. This gives about {pieces(recommended.daily_output)} per day.</p></Calculation>
+                </MetricCard>
+                <MetricCard label="Expected days to finish" value={recommended.estimated_days + " days"}>
+                  <Calculation label="How days to finish are calculated"><p>{pieces(result.order_quantity)} ÷ {pieces(recommended.daily_output)} per day, rounded up, gives {recommended.estimated_days} days. The system uses the daily rate before display rounding.</p></Calculation>
+                </MetricCard>
+                <LinesPerShift plan={plan} />
+                <MetricCard label="Worker assignments per day" value={recommended.required_operators}>
+                  <Calculation label="How worker assignments are calculated"><p>{recommended.shift_summary.map((shift) => shift.line_count).join(" + ")} lines across the shifts × {recommended.operators_per_line_shift} workers per line = {recommended.required_operators} assignments per day.</p></Calculation>
+                </MetricCard>
               </div>
-              <ResultExplanation text={explanations.capacity} />
             </Section>
 
             <details className="report-disclosure card">
@@ -88,7 +99,6 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
                 <MetricCard label="SMV" value={number(result.estimated_smv, 2) + " min / piece"} />
                 <MetricCard label="Order value" value={money(result.estimated_order_value)} />
                 <MetricCard label="Style" value={result.style} />
-                <MetricCard label="Priority" value={result.priority} />
                 <MetricCard label="Daily output target" value={number(plan.daily_target) + " pcs / day"} />
                 <MetricCard label="Required workload" value={number(result.estimated_workload) + " minutes"} />
                 <MetricCard label="Capacity coverage" value={number(result.capacity_ratio, 2) + "x"} />
@@ -100,45 +110,45 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
             <Section eyebrow="Step 2 · Understand the result" title="What influenced the prediction?">
               <p className="section-description">This step explains the result from Step 1 in everyday terms: how order details relate to delivery likelihood and how the system selected the staffing plan.</p>
               <ExplanationItem title="On-time likelihood" text={explanations.acceptance} />
-              <ExplanationItem title="Recommended capacity" text={explanations.capacity} />
-              <ExplanationItem title="Operator grade mix" text={explanations.grade_mix} />
-              <ExplanationItem title="Shift assignments" text={explanations.shifts} />
-              <ExplanationItem title="Daily production schedule" text={explanations.schedule} />
+              <LinesPerShift plan={plan} />
+              <Note>Step 3 shows how the system calculates pieces per shift, days to finish and workers needed.</Note>
               {result.data_provenance && <Note>{result.data_provenance}</Note>}
             </Section>
           </>}
 
           {visible(2) && <>
             <InterventionOutlook analysis={result.n2_analysis} />
-            <Section eyebrow="Production planning" title="Recommended line-shift capacity plan">
-              <div className="metric-grid capacity-metrics">
-                <MetricCard label="Lines available" value={plan.available_lines} />
-                <MetricCard label="Recommended active lines" value={recommended.lines} />
-                <MetricCard label="Recommended line-shifts / day" value={recommended.line_shifts} />
-                <MetricCard label="Expected output / day" value={number(recommended.daily_output) + " pcs"} />
-                <MetricCard label="Conservative output / day" value={number(recommended.daily_output_low) + " pcs"} />
-                <MetricCard label="Expected completion" value={recommended.estimated_days + " days"} />
-                <MetricCard label="Conservative completion" value={recommended.conservative_days + " days"} />
-                <MetricCard label="Required operators / day" value={recommended.required_operators} />
-                <MetricCard label="Output range / line-shift" value={number(plan.rate_low) + " · " + number(plan.rate_median) + " · " + number(plan.rate_high) + " pcs"} />
-              </div>
-              <Note><strong>{recommended.name}</strong> ({recommended.basis}). {plan.staffing_basis} {plan.machine_note}</Note>
+            <Section title="Recommended sewing lines and output">
+              <ProductionCapacity result={result} />
             </Section>
-            <Section title="Required grade mix and daily schedule">
-              <ResultExplanation text={explanations.grade_mix} />
-              <DataTable rows={Object.entries(recommended.grade_totals).map(([grade, total]) => ({ id: grade, grade, perShift: recommended.grade_mix_per_line_shift[grade], total }))} columns={[
-                { key: "grade", label: "Grade" }, { key: "perShift", label: "Operators / line-shift" }, { key: "total", label: "Operators / day" },
+            <Section title="Workers needed and daily schedule">
+              <h3 className="table-heading">Workers by grade</h3>
+              <DataTable rows={Object.entries(recommended.grade_totals).map(([grade, total]) => ({ id: grade, grade, perLine: recommended.grade_mix_per_line_shift[grade], total }))} columns={[
+                { key: "grade", label: "Grade" }, { key: "perLine", label: "For one line in one shift" },
+                ...recommended.shift_summary.map((shift) => ({
+                  key: shift.shift, label: shift.shift, render: (row) => number(row.perLine * shift.line_count),
+                })),
+                { key: "total", label: "Daily assignments" },
+                { key: "calculation", label: "Calculation", render: (row) =>
+                  <Calculation label={`How grade ${row.grade} staffing is calculated`}>
+                    <p>The standard staffing plan calls for {row.perLine} workers of grade {row.grade} for one line in one shift.</p>
+                    {recommended.shift_summary.map((shift) => <p key={shift.shift}>{shift.shift} uses {shift.line_count} lines × {row.perLine} workers = {shift.line_count * row.perLine} workers.</p>)}
+                    <p>Adding the shifts gives {row.total} assignments per day.</p>
+                  </Calculation> },
               ]} />
-              <h3 className="table-heading">Shift staffing summary</h3>
-              <ResultExplanation text={explanations.shifts} />
+              <h3 className="table-heading">Lines to run in each shift</h3>
               <DataTable rows={recommended.shift_summary} columns={[
-                { key: "shift", label: "Shift" }, { key: "lines", label: "Lines", render: (row) => row.lines.join(", ") },
-                { key: "line_count", label: "Line-shifts" }, { key: "required_operators", label: "Operators" },
-                { key: "target_pieces_per_day", label: "Target", render: (row) => number(row.target_pieces_per_day) + " pcs/day" },
+                { key: "shift", label: "Shift" }, { key: "lines", label: "Line numbers", render: (row) => row.lines.join(", ") },
+                { key: "line_count", label: "Lines to run" }, { key: "required_operators", label: "Workers needed" },
+                { key: "target_pieces_per_day", label: "Production goal for this shift", render: (row) => pieces(row.target_pieces_per_day) },
+                { key: "calculation", label: "Calculation", render: (row) =>
+                  <Calculation label={`How ${row.shift} staffing and goal are calculated`}>
+                    <p>{row.line_count} lines × {recommended.operators_per_line_shift} workers per line = {row.required_operators} workers.</p>
+                    <p>{pieces(plan.daily_target)} daily goal × {row.line_count} lines in this shift ÷ {recommended.line_shifts} total lines across the shifts ≈ {pieces(row.target_pieces_per_day)} in this shift.</p>
+                  </Calculation> },
               ]} />
               <h3 className="table-heading">Day-by-day production schedule</h3>
-              <ResultExplanation text={explanations.schedule} />
-              <ScheduleTable rows={recommended.daily_schedule} quantity={result.order_quantity} />
+              <ScheduleTable rows={recommended.daily_schedule} quantity={result.order_quantity} rate={plan.rate_median} />
             </Section>
           </>}
 
@@ -154,7 +164,7 @@ export default function ResultsPanel({ result, order, onNewEstimate, onOpenEmplo
 }
 
 const SCHEDULE_PAGE_SIZE = 40;
-function ScheduleTable({ rows, quantity }) {
+function ScheduleTable({ rows, quantity, rate }) {
   const [page, setPage] = useState(0);
   const completionIndex = rows.findIndex((row) => row.cumulative_expected >= quantity);
   const completion = rows[completionIndex];
@@ -171,11 +181,17 @@ function ScheduleTable({ rows, quantity }) {
     <DataTable rows={rows.slice(start, end)} columns={[
       { key: "day", label: "Day" }, { key: "shift", label: "Shift" }, { key: "lines", label: "Lines", render: (row) => row.lines.join(", ") },
       { key: "required_operators", label: "Operators" },
-      { key: "target_pieces", label: "Deadline target / shift", render: (row) => pieces(row.target_pieces) },
-      { key: "expected_pieces", label: "Forecast / shift", render: (row) => pieces(row.expected_pieces) },
-      { key: "cumulative_expected", label: "Forecast total", render: (row) => pieces(row.cumulative_expected) },
+      { key: "target_pieces", label: "Goal for this shift", render: (row) => pieces(row.target_pieces) },
+      { key: "expected_pieces", label: "Expected pieces this shift", render: (row) => pieces(row.expected_pieces) },
+      { key: "cumulative_expected", label: "Expected total so far", render: (row) => pieces(row.cumulative_expected) },
       { key: "remaining", label: "Pieces still needed", render: (row) => row === completion
         ? <strong className="badge fit">0 pcs · Forecast complete</strong> : pieces(forecastRemaining(row)) },
+      { key: "calculation", label: "Calculation", render: (row) =>
+        <Calculation label={`How Day ${row.day}, ${row.shift} is calculated`}>
+          <p>Expected pieces use {row.line_count} lines × {number(rate, 2)} pieces per line. The schedule rounds the running total down to whole pieces and stops counting once the order is filled.</p>
+          <p>{pieces(row.cumulative_expected - row.expected_pieces)} expected before this shift + {pieces(row.expected_pieces)} this shift = {pieces(row.cumulative_expected)} so far.</p>
+          <p>{pieces(quantity)} ordered − {pieces(row.cumulative_expected)} expected so far = {pieces(forecastRemaining(row))} still needed.</p>
+        </Calculation> },
     ]} />
     {shiftCount > SCHEDULE_PAGE_SIZE && <div className="schedule-pagination" aria-label="Schedule pages"><button type="button" className="secondary-button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><span aria-live="polite">{start + 1}-{end} of {number(shiftCount)} shifts</span><button type="button" className="secondary-button" disabled={end === shiftCount} onClick={() => setPage(page + 1)}>Next</button></div>}
   </>;

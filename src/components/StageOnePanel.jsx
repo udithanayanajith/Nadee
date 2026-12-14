@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Calculation from "./Calculation";
 import DataTable from "./DataTable";
 import MetricCard from "./MetricCard";
 import { downloadStageOnePdf, downloadWorkforceExcel, previewStageOne, saveStageOne } from "../services/api";
@@ -198,22 +199,30 @@ export function WorkforceReport({ report, assessment }) {
             : item.evidence },
         ]} />
         <div className="metric-grid overview-metrics workforce-metrics">
-          <MetricCard label="Filled staffing slots" value={number.format(workforce.filled_slots) + " / " + number.format(workforce.required_slots)} />
-          <MetricCard label="Unfilled slots" value={number.format(workforce.missing_slots)} />
-          <MetricCard label="Jumper substitutions" value={number.format(workforce.jumper_substitutions)} />
-          <MetricCard label="Employees in this plan" value={number.format(workforce.unique_employees) + " / " + number.format(workforce.active_roster)} />
+          <MetricCard label="Worker assignments covered" value={number.format(workforce.filled_slots) + " of " + number.format(workforce.required_slots)}>
+            <Calculation label="How assignments are counted"><p>Each worker needed on one shift counts as one assignment. A worker assigned on several days counts once for each shift they cover. The planner filled {number.format(workforce.filled_slots)} of the {number.format(workforce.required_slots)} assignments needed for this schedule.</p></Calculation>
+          </MetricCard>
+          <MetricCard label="Worker assignments still open" value={number.format(workforce.missing_slots)}>
+            <Calculation label="How open assignments are counted"><p>{number.format(workforce.required_slots)} needed − {number.format(workforce.filled_slots)} covered = {number.format(workforce.missing_slots)} still open.</p></Calculation>
+          </MetricCard>
+          <MetricCard label="Assignments covered by a Jumper" value={number.format(workforce.jumper_substitutions)}>
+            <Calculation label="When a Jumper covers an assignment"><p>A Jumper is a flexible worker. This counts the times a Jumper was assigned to cover a different grade.</p></Calculation>
+          </MetricCard>
+          <MetricCard label="People assigned to this order" value={number.format(workforce.unique_employees) + " of " + number.format(workforce.active_roster)}>
+            <Calculation label="How people are counted"><p>Each employee is counted once, even when assigned to several shifts. {number.format(workforce.unique_employees)} of the {number.format(workforce.active_roster)} active employees were matched to this plan.</p></Calculation>
+          </MetricCard>
           <MetricCard label="Not selected for this order" value={number.format(workforce.active_roster - workforce.unique_employees)} />
         </div>
+        <p className="note">Staffing totals cover the planned production schedule up to handover. One person can cover multiple assignments on different shifts.</p>
         <p className="note">Day {policy.shifts.Day.start}–{policy.shifts.Day.end} · Night {policy.shifts.Night.start}–{policy.shifts.Night.end} · Minimum rest {policy.minimum_rest_hours} hours ({policy.time_zone}).</p>
         <p className="note">{report.prediction.data_provenance}</p>
       </section>
       {staffingGap && <p className="alert error" role="status">
-        <strong>Staffing is the blocking check.</strong> {number.format(workforce.active_roster)} active employees are listed, the plan requires {number.format(requiredPerDay)} grade slots per day, and {number.format(workforce.missing_slots)} slots remain unfilled across this schedule.
+        <strong>More staffing is needed.</strong> The plan needs up to {number.format(requiredPerDay)} worker assignments per day. Across the full schedule, {number.format(workforce.missing_slots)} assignments still need a suitable worker.
       </p>}
-      <p className="note">Only employees listed in the predicted grade slots are proposed for this order. Other roster members are not included in these bookings.</p>
       {exceptions.length > 0 && (
         <section className="card workforce-exceptions">
-          <div className="section-heading"><h2>Unfilled staffing requirements</h2></div>
+          <div className="section-heading"><h2>Shifts that still need workers</h2></div>
           <DataTable rows={exceptions.slice(exceptionPage * exceptionPageSize, (exceptionPage + 1) * exceptionPageSize)} columns={[
             { key: "date", label: "Date" }, { key: "shift", label: "Shift" },
             { key: "grade", label: "Grade" },
@@ -251,11 +260,11 @@ export function WorkforceReport({ report, assessment }) {
   );
 }
 
-export function Pager({ page, pages, setPage }) {
+export function Pager({ page, pages, setPage, disabled = false }) {
   if (pages <= 1) return null;
   return <div className="schedule-pagination">
-    <button className="secondary-button" type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+    <button className="secondary-button" type="button" disabled={disabled || page === 0} onClick={() => setPage(page - 1)}>Previous</button>
     <span aria-live="polite">{page + 1} of {pages}</span>
-    <button className="secondary-button" type="button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</button>
+    <button className="secondary-button" type="button" disabled={disabled || page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</button>
   </div>;
 }
