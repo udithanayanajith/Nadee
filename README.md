@@ -43,10 +43,11 @@ Send JSON to `POST /api/predict` or `POST /predict`.
   "required_smv_total": 12.5,
   "order_value": 2500000,
   "available_lines": 4,
-  "style": "Polo",
-  "priority": "Normal"
+  "style": "Polo"
 }
 ```
+
+New order assessments use the model's `Normal` priority by default. The order form omits the field. Existing API clients can still send `Low`, `Normal`, or `High`, and saved assessments retain their submitted value.
 
 The React results panel displays the fitted order **acceptance** score and the production capacity decision separately. `n1_analysis` includes the acceptance threshold, the assumed lines and shifts, and any inputs outside the training ranges. Each production allocation exposes `projection` with expected and lower output, shortfall at handover, and projected completion days. Schedule rows report both the assigned target and median forecast. `n2_analysis` contains historical intervention selection and cost estimates.
 

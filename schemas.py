@@ -34,7 +34,8 @@ class Order(BaseModel):
     order_value: float = Field(gt=0, le=10**18, allow_inf_nan=False)
     available_lines: int = Field(ge=1, le=30)
     style: Literal["Polo", "T-Shirt", "Hoodie", "Legging", "Jacket"]
-    priority: Literal["Low", "Normal", "High"]
+    # Keep the trained model's input and accept explicit priority from older clients.
+    priority: Literal["Low", "Normal", "High"] = "Normal"
 
     def line_features(self, shifts, hours):
         return make_line_features(

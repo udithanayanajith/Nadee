@@ -1,6 +1,7 @@
-"""Compare intervention options with the deployed selection and cost models."""
+"""Compare intervention patterns and calculate costs from sample unit rates."""
 import math
-import numpy as np
+from decimal import Decimal, ROUND_HALF_UP
+
 import pandas as pd
 
 from features import build_order_features, make_intervention_features
@@ -15,10 +16,40 @@ SCENARIO_LABELS = {
 }
 
 
-def analyze_intervention_options(n2_bundle, cost_model, n2_metrics, cost_metrics,
+def _money(value):
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _cost_breakdown(row, rates, quantity, handover_days, order_value):
+    unit_value = Decimal(str(order_value)) / quantity
+    outsourcing_percent = Decimal(str(rates["outsourcing"]["rate"]))
+    outsourced_piece_rate = _money(unit_value * outsourcing_percent / 100)
+    cost_inputs = (
+        ("labour", "Extra worker pay", row["added_workers"] * handover_days, "worker-days"),
+        ("hiring", "Hiring", row["added_workers"], "workers"),
+        ("overtime", "Overtime", row["overtime_hours"], "hours"),
+        ("machines", "Machine adjustment", row["added_machines"], "machines"),
+        ("outsourcing", "Outsourcing", row["outsourced_qty"], "pieces"),
+    )
+    components = []
+    total = Decimal("0")
+    for key, label, units, unit_label in cost_inputs:
+        if not units:
+            continue
+        rate = outsourced_piece_rate if key == "outsourcing" else Decimal(str(rates[key]["rate"]))
+        amount = _money(Decimal(str(units)) * rate)
+        total += amount
+        components.append({
+            "key": key, "label": label, "quantity": units, "unit": unit_label,
+            "unit_rate": float(rate), "amount": float(amount), "sample": rates[key],
+        })
+    return float(total), components
+
+
+def analyze_intervention_options(n2_bundle, n2_metrics, cost_reference,
                                  profiles, quantity, handover_days,
                                  smv, order_value, style, priority):
-    """Compare historical N2 intervention patterns using the fitted models.
+    """Score familiar intervention patterns and price them from sample averages.
 
     Scenario sizes come from per-scenario medians in recorded intervention rows.
     The N2 score means similarity to historically selected scenarios; it is not
@@ -31,13 +62,6 @@ def analyze_intervention_options(n2_bundle, cost_model, n2_metrics, cost_metrics
     )
     rows = []
     feature_rows = []
-    comparison_rows = []
-    comparison_quantity = min(10**12, quantity + max(1, math.ceil(quantity / 10)))
-    if comparison_quantity == quantity:
-        comparison_quantity = quantity - math.ceil(quantity / 10)
-    comparison_order = build_order_features(
-        comparison_quantity, handover_days, smv, order_value, style, priority, profile,
-    )
     for scenario_type in scenario_types:
         pattern = profiles[scenario_type]
         scenario = {
@@ -51,13 +75,6 @@ def analyze_intervention_options(n2_bundle, cost_model, n2_metrics, cost_metrics
         }
         features = make_intervention_features(base, scenario, profile)
         feature_rows.append(features)
-        comparison_scenario = {
-            **scenario,
-            "outsourced_qty": min(comparison_quantity, math.ceil(
-                pattern["outsourced_fraction"] * comparison_quantity,
-            )),
-        }
-        comparison_rows.append(make_intervention_features(comparison_order, comparison_scenario, profile))
         rows.append({
             "scenario_type": scenario_type,
             "label": SCENARIO_LABELS.get(scenario_type, scenario_type.replace("_", " ")),
@@ -65,31 +82,27 @@ def analyze_intervention_options(n2_bundle, cost_model, n2_metrics, cost_metrics
         })
 
     X = pd.DataFrame(feature_rows, columns=n2_bundle["features"])
-    costs = cost_model.predict(X)
-    comparison_costs = cost_model.predict(pd.DataFrame(comparison_rows, columns=X.columns))
     estimator = n2_bundle["model"]
     selection_scores = estimator.predict_proba(X)[:, list(estimator.classes_).index(1)]
     model_name = n2_bundle["name"]
     result = []
-    for row, cost, comparison_cost, probability in zip(rows, costs, comparison_costs, selection_scores):
-        # Current resources carry no incremental intervention cost by definition.
-        is_current = row["scenario_type"] == "Current"
-        cost_available = is_current or bool(math.isfinite(cost) and cost >= 0)
-        estimated_cost = float(cost) if cost_available and not is_current else 0.0
+    for row, probability in zip(rows, selection_scores):
+        estimated_cost, components = _cost_breakdown(
+            row, cost_reference["rates"], quantity, handover_days, order_value,
+        )
         result.append({
             **row,
             "estimated_cost": estimated_cost,
             "cost_per_piece": estimated_cost / max(quantity, 1),
             "cost_share_order_value": estimated_cost / max(order_value, 1) * 100,
             "selection_score": float(probability),
-            "cost_available": cost_available,
+            "cost_available": True,
             "xai": {
                 "outsourced_share_percent": profiles[row["scenario_type"]]["outsourced_fraction"] * 100,
                 "order_quantity": quantity,
-                "comparison_quantity": comparison_quantity,
-                "comparison_cost": float(comparison_cost) if (
-                    not is_current and cost_available and math.isfinite(comparison_cost) and comparison_cost >= 0
-                ) else None,
+                "order_value": order_value,
+                "handover_days": handover_days,
+                "cost_components": components,
             },
         })
     result.sort(key=lambda row: (-row["selection_score"], row["estimated_cost"]))
@@ -107,12 +120,11 @@ def analyze_intervention_options(n2_bundle, cost_model, n2_metrics, cost_metrics
         "lowest_added_cost": lowest_added_cost,
         "top_selection": highest_selection,
         "model_name": model_name,
-        "cost_model_name": type(cost_model).__name__,
+        "cost_model_name": "Dataset average unit rates",
         "validation_auc": n2_metrics.get("roc_auc"),
         "validation_brier": n2_metrics.get("brier_score"),
-        "cost_mae": (cost_metrics or {}).get("mae"),
         "scope_note": (
-            "Scenario sizes and cost estimates come from generated sample data. "
+            "Resource quantities and unit rates come from generated sample data. "
             "Actual costs depend on factory rates and supplier quotes."
         ),
     }

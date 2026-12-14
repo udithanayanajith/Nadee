@@ -25,7 +25,6 @@ class PredictionService:
         self.line = joblib.load(assets / "line_feasibility_model.pkl")
         self.capacity = joblib.load(assets / "line_shift_capacity_model.pkl")
         self.n2 = joblib.load(assets / "best_n2_model.pkl")
-        self.cost = joblib.load(assets / "best_cost_model.pkl")
         if (self.line["target"] != FEASIBILITY_MODEL_TARGET or self.line["features"] != LINE_MODEL_FEATURES
                 or self.capacity["features"] != CAPACITY_MODEL_FEATURES
                 or list(self.line["model"].classes_) != [0, 1]):
@@ -87,7 +86,7 @@ class PredictionService:
               "validation_auc": metrics["roc_auc"], "validation_brier": metrics["brier_score"],
               "scope_note": px["sentences"][0], "extrapolation_note": px["sentences"][-1] if px["outside_training_ranges"] else None}
         n2 = analyze_intervention_options(
-            self.n2, self.cost, self.reference["n2_metrics"], self.reference["cost_metrics"],
+            self.n2, self.reference["n2_metrics"], self.reference["intervention_cost_rates"],
             self.reference["scenario_profiles"], order.order_quantity, order.handover_days,
             order.required_smv_total, order.order_value, order.style, order.priority,
         )

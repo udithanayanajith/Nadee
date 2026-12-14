@@ -108,14 +108,15 @@ def render_stage_one_pdf(report):
     table(["Measure", "Estimate"], [
         ("Acceptance score", f"{acceptance['percent']:.2f}% ({acceptance['model_name']})"),
         ("Capacity status", prediction["decision"]),
-        ("Recommended allocation", f"{preferred['lines']} lines, {preferred['shifts']} shifts, "
-                                   f"{preferred['line_shifts']} staffed line-shifts per day"),
-        ("Daily target / median output", f"{capacity['daily_target']:,} / {preferred['daily_output']:,.0f} pieces"),
+        ("Lines to run per shift", ", ".join(
+            f"{shift['shift']}: {shift['line_count']} lines" for shift in preferred["shift_summary"]
+        )),
+        ("Daily goal / expected output", f"{capacity['daily_target']:,} / {preferred['daily_output']:,.0f} pieces"),
         ("By handover", f"{projection['expected_pieces_by_handover']:,} forecast pieces, "
                         f"{projection['expected_shortfall_by_handover']:,} expected shortfall, "
                         f"{projection['lower_shortfall_by_handover']:,} lower-estimate shortfall"),
         ("Estimated completion", f"{projection['expected_completion_days']} days expected, "
-                                 f"{projection['lower_completion_days']} days at the lower estimate"),
+                                 f"{projection['lower_completion_days']} days if production is slower"),
         ("Capacity source", capacity["capacity_source"]),
     ], [173, 349])
     content.append(Spacer(1, 6))
@@ -130,8 +131,8 @@ def render_stage_one_pdf(report):
         heading("Why this order did not pass")
         if any(item["id"] == "staffing" for item in failed_checks):
             content.append(para(
-                f"The plan needs {preferred['required_operators']:,} grade slots each day; "
-                f"{workforce['missing_slots']:,} slots are unfilled across the schedule. "
+                f"The plan needs up to {preferred['required_operators']:,} worker assignments per day. "
+                f"{workforce['missing_slots']:,} assignments still need a worker across the schedule. "
                 "Add employees in the required grades and shifts, or revise the production plan.", muted,
             ))
         for item in failed_checks:
@@ -140,7 +141,7 @@ def render_stage_one_pdf(report):
 
     heading("Workforce summary and exceptions")
     content.append(para(
-        f"{workforce['filled_slots']:,} of {workforce['required_slots']:,} staffing slots filled  |  "
+        f"{workforce['filled_slots']:,} of {workforce['required_slots']:,} worker assignments covered  |  "
         f"{workforce['unique_employees']:,} people  |  {workforce['jumper_substitutions']:,} Jumper substitutions  |  "
         f"Minimum rest {policy['minimum_rest_hours']} hours ({policy['time_zone']})"
     ))
@@ -168,7 +169,7 @@ def render_stage_one_pdf(report):
         table(["Shift", "Grade", "Days", "Need", "Filled", "Missing", "Common constraints"],
               rows, [56, 58, 36, 46, 46, 48, 229], exceptions=True)
     else:
-        content.append(para("All planned staffing slots are filled."))
+        content.append(para("All worker assignments are covered."))
 
     heading("Shift production and staffing plan")
     table(["Date / shift", "Lines", "Target pieces", "Forecast pieces", "Staffed slots", "Missing slots"], [

@@ -25,6 +25,32 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(rec["grade_totals"], {"Jumper": 35, "A+": 28, "A": 28, "B": 21, "C": 7})
         self.assertEqual(rec["projection"]["expected_shortfall_by_handover"], 0)
 
+    def test_prediction_defaults_to_normal_priority(self):
+        payload = self.order.model_dump(exclude={"priority"})
+        default_order = Order.model_validate(payload)
+        self.assertEqual(default_order.priority, "Normal")
+        self.assertEqual(self.service.predict(default_order), self.service.predict(self.order))
+        for priority in ("Low", "High"):
+            with self.subTest(priority=priority):
+                legacy_order = Order.model_validate({**payload, "priority": priority})
+                self.assertEqual(legacy_order.priority, priority)
+                self.assertNotEqual(legacy_order.line_features(2, 8), default_order.line_features(2, 8))
+
+    def test_intervention_costs_match_the_displayed_sample_rate_breakdown(self):
+        options = {row["scenario_type"]: row for row in self.service.predict(self.order)["n2_analysis"]["options"]}
+        self.assertEqual(options["Current"]["estimated_cost"], 0)
+        self.assertEqual(options["Overtime"]["xai"]["cost_components"][0]["unit_rate"], 5000)
+        self.assertEqual(options["Overtime"]["estimated_cost"], 10000)
+        for name, option in options.items():
+            with self.subTest(option=name):
+                components = option["xai"]["cost_components"]
+                for item in components:
+                    self.assertAlmostEqual(item["quantity"] * item["unit_rate"], item["amount"], places=2)
+                self.assertAlmostEqual(sum(item["amount"] for item in components), option["estimated_cost"], places=2)
+        hybrid = {item["key"]: item for item in options["Hybrid"]["xai"]["cost_components"]}
+        self.assertEqual(hybrid["labour"]["quantity"], options["Hybrid"]["added_workers"] * self.order.handover_days)
+        self.assertEqual(hybrid["outsourcing"]["quantity"], options["Hybrid"]["outsourced_qty"])
+
     def test_shortage_separates_projected_output_from_assigned_target(self):
         result = self.service.predict(self.shortage)
         self.assertEqual(result["n1_analysis"]["decision"], "Accept")

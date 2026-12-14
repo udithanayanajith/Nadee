@@ -148,5 +148,42 @@
     "available_lines": 2,
     "style": "Hoodie",
     "priority": "Normal"
+  },
+  "intervention_cost_rates": {
+    "dataset": "interventions.csv",
+    "dataset_sha256": "8474b39e9a5ffa11e2b1cf6e4eedc2ed10ec9d35ce4ce476b6be4b85f640d9db",
+    "sample_labour_days": 10,
+    "rates": {
+      "labour": {
+        "sample_rows": 6000,
+        "sample_cost": 588355104.44,
+        "sample_units": 392600.0,
+        "rate": 1498.61
+      },
+      "hiring": {
+        "sample_rows": 6000,
+        "sample_cost": 117780000.0,
+        "sample_units": 39260.0,
+        "rate": 3000.0
+      },
+      "overtime": {
+        "sample_rows": 6000,
+        "sample_cost": 52730000.0,
+        "sample_units": 10546.0,
+        "rate": 5000.0
+      },
+      "machines": {
+        "sample_rows": 6000,
+        "sample_cost": 30247500.0,
+        "sample_units": 12099.0,
+        "rate": 2500.0
+      },
+      "outsourcing": {
+        "sample_rows": 6000,
+        "sample_cost": 2493645743.27,
+        "sample_units": 4158217682.15,
+        "rate": 59.97
+      }
+    }
   }
 }

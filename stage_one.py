@@ -21,10 +21,9 @@ def evaluate_stage_one(assessment, prediction, snapshot):
     schedule_days = len({item["date"] for item in workforce["shift_plans"]})
     day_label = "day" if schedule_days == 1 else "days"
     staffing_evidence = (
-        f"{recommended['required_operators']:,} grade staffing slots are predicted per day across "
-        f"{schedule_days} {day_label}. The active roster has "
-        f"{workforce['active_roster']:,} employees; {workforce['filled_slots']:,} of "
-        f"{workforce['required_slots']:,} schedule slots are filled, with {workforce['missing_slots']:,} unfilled."
+        f"Across {schedule_days} {day_label}, {workforce['filled_slots']:,} of "
+        f"{workforce['required_slots']:,} worker assignments are covered. "
+        f"{workforce['missing_slots']:,} still need a worker with the right grade and rest time."
     )
     checks = [
         {"id": "acceptance", "label": "Model acceptance threshold", "passed": acceptance["decision"] == "Accept",
@@ -32,7 +31,7 @@ def evaluate_stage_one(assessment, prediction, snapshot):
         {"id": "capacity", "label": "Production capacity by handover",
          "passed": recommended["meets_target"] and projected["expected_shortfall_by_handover"] == 0,
          "evidence": f"{prediction['decision']}. Expected shortfall at handover: {projected['expected_shortfall_by_handover']:,} pieces."},
-        {"id": "staffing", "label": "Grade-aligned and rested workforce", "passed": workforce["complete"],
+        {"id": "staffing", "label": "Enough workers for each shift", "passed": workforce["complete"],
          "evidence": staffing_evidence},
     ]
     passed = all(check["passed"] for check in checks)

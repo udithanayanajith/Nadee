@@ -52,18 +52,19 @@ def render_workforce_workbook(report):
     summary.append(["Stage 1 result", report["stage_one"]["status"].title()])
     summary.append(["On-time likelihood (%)", prediction["n1_analysis"].get("percent")])
     summary.append(["Expected completion (days)", recommended["estimated_days"]])
-    summary.append(["Recommended active lines", recommended["lines"]])
-    summary.append(["Recommended line-shifts per day", recommended["line_shifts"]])
-    summary.append(["Required operators per day", recommended["required_operators"]])
+    for shift in recommended["shift_summary"]:
+        summary.append([f"Lines to run in {shift['shift']}", shift["line_count"]])
+    summary.append(["Worker assignments per day", recommended["required_operators"]])
     summary.append(["Daily production target (pieces)", plan["daily_target"]])
     summary.append(["Expected output by handover (pieces)", projection["expected_pieces_by_handover"]])
     summary.append(["Expected shortfall at handover (pieces)", projection["expected_shortfall_by_handover"]])
     summary.append(["Employees in allocation", workforce["unique_employees"]])
-    summary.append(["Required staffing slots", workforce["required_slots"]])
-    summary.append(["Filled staffing slots", workforce["filled_slots"]])
-    summary.append(["Unfilled staffing slots", workforce["missing_slots"]])
+    summary.append(["Worker assignments needed", workforce["required_slots"]])
+    summary.append(["Worker assignments covered", workforce["filled_slots"]])
+    summary.append(["Worker assignments still open", workforce["missing_slots"]])
     summary.append(["Jumper substitutions", workforce["jumper_substitutions"]])
     allocation_status = (
+        "Cancelled; reservations released" if report.get("cancelled_at") else
         "Saved and reserved" if report.get("onboarded") else
         "Saved assessment; not reserved" if report.get("saved_at") else
         "Preview only; not reserved"
